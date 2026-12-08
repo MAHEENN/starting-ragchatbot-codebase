@@ -122,6 +122,69 @@ class CourseSearchTool(Tool):
         
         return "\n\n".join(formatted)
 
+
+class CourseOutlineTool(Tool):
+    """Tool for getting a course's outline (title, link and lesson list) from the course catalog"""
+
+    def __init__(self, vector_store: VectorStore):
+        self.store = vector_store
+        self.last_sources = []  # Track sources from last lookup
+
+    def get_tool_definition(self) -> Dict[str, Any]:
+        """Return Anthropic tool definition for this tool"""
+        return {
+            "name": "get_course_outline",
+            "description": (
+                "Get a course's outline: its title, course link, and the complete list of lessons "
+                "(lesson number and title). Use for questions about a course's structure, syllabus, "
+                "lesson list or what a course covers overall."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "course_title": {
+                        "type": "string",
+                        "description": "Course title (partial matches work, e.g. 'MCP', 'Introduction')"
+                    }
+                },
+                "required": ["course_title"]
+            }
+        }
+
+    def execute(self, course_title: str) -> str:
+        """
+        Look up the outline of a course.
+
+        Args:
+            course_title: Course title or partial name
+
+        Returns:
+            Formatted outline or error message
+        """
+        outline = self.store.get_course_outline(course_title)
+        if not outline:
+            return f"No course found matching '{course_title}'."
+
+        title = outline["title"]
+        link = outline.get("course_link")
+        lessons = outline.get("lessons", [])
+
+        lines = [f"Course Title: {title}", f"Course Link: {link or 'not available'}"]
+        lines.append(f"Lessons ({len(lessons)}):")
+        for lesson in lessons:
+            lines.append(f"- Lesson {lesson.get('lesson_number')}: {lesson.get('lesson_title')}")
+
+        self.last_sources = [{
+            "label": title,
+            "url": link,
+            "course_title": title,
+            "lesson_number": None,
+            "lesson_title": None,
+        }]
+
+        return "\n".join(lines)
+
+
 class ToolManager:
     """Manages available tools for the AI"""
     
