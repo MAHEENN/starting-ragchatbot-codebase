@@ -530,6 +530,7 @@ a.source-chip:hover .source-lesson-title {
 }
 
 /* Sidebar Headers */
+.new-chat-button,
 .stats-header,
 .suggested-header {
     font-size: 0.875rem;
@@ -546,14 +547,25 @@ a.source-chip:hover .source-lesson-title {
     letter-spacing: 0.5px;
 }
 
+.new-chat-button:focus,
 .stats-header:focus,
 .suggested-header:focus {
     color: var(--primary-color);
 }
 
+.new-chat-button:hover,
 .stats-header:hover,
 .suggested-header:hover {
     color: var(--primary-color);
+}
+
+/* New Chat button: reset native button styles */
+.new-chat-button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    line-height: inherit;
 }
 
 .stats-header::-webkit-details-marker,
