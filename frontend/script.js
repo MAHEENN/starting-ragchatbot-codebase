@@ -124,8 +124,8 @@ function addMessage(content, type, sources = null, isWelcome = false) {
     if (sources && sources.length > 0) {
         html += `
             <details class="sources-collapsible">
-                <summary class="sources-header">Sources</summary>
-                <div class="sources-content">${sources.join(', ')}</div>
+                <summary class="sources-header">Sources <span class="sources-count">${sources.length}</span></summary>
+                <div class="sources-content">${renderSources(sources)}</div>
             </details>
         `;
     }
@@ -135,6 +135,44 @@ function addMessage(content, type, sources = null, isWelcome = false) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
     
     return messageId;
+}
+
+const EXTERNAL_ICON = '<svg class="source-icon" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+
+// Group sources by course, sort lessons, and render each lesson as a clickable chip
+function renderSources(sources) {
+    const groups = new Map();
+    for (const s of sources) {
+        const src = typeof s === 'string' ? { label: s } : s;
+        const course = src.course_title || src.label || '';
+        if (!groups.has(course)) groups.set(course, []);
+        groups.get(course).push(src);
+    }
+
+    let html = '';
+    for (const [course, items] of groups) {
+        items.sort((a, b) => (a.lesson_number ?? -1) - (b.lesson_number ?? -1));
+        html += `<div class="source-group">
+            <div class="source-course">${escapeHtml(course)}</div>
+            <ul class="source-list">${items.map(renderSourceChip).join('')}</ul>
+        </div>`;
+    }
+    return html;
+}
+
+// One lesson chip: "Lesson N · Title" with the URL hidden behind the link
+function renderSourceChip(src) {
+    const hasLesson = src.lesson_number !== null && src.lesson_number !== undefined;
+    const name = hasLesson ? `Lesson ${src.lesson_number}` : 'Course page';
+    const title = src.lesson_title ? escapeHtml(src.lesson_title) : '';
+    const inner = `<span class="source-lesson-num">${name}</span>${title ? `<span class="source-lesson-title">${title}</span>` : ''}`;
+    const url = src.url || '';
+
+    if (!/^https?:\/\//i.test(url)) {
+        return `<li><span class="source-chip source-chip--static">${inner}</span></li>`;
+    }
+    const tip = escapeHtml(`Open ${name}${src.lesson_title ? ': ' + src.lesson_title : ''} in a new tab`);
+    return `<li><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="source-chip" title="${tip}">${inner}${EXTERNAL_ICON}</a></li>`;
 }
 
 // Helper function to escape HTML for user messages

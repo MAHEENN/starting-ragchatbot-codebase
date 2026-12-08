@@ -246,6 +246,21 @@ class VectorStore:
             print(f"Error getting course link: {e}")
             return None
     
+    def get_lesson(self, course_title: str, lesson_number: int) -> Optional[Dict[str, Any]]:
+        """Get a lesson's catalog entry (lesson_number, lesson_title, lesson_link)"""
+        import json
+        try:
+            results = self.course_catalog.get(ids=[course_title])
+            if results and results.get('metadatas'):
+                lessons = json.loads(results['metadatas'][0].get('lessons_json') or '[]')
+                for lesson in lessons:
+                    if lesson.get('lesson_number') == lesson_number:
+                        return lesson
+            return None
+        except Exception as e:
+            print(f"Error getting lesson: {e}")
+            return None
+
     def get_lesson_link(self, course_title: str, lesson_number: int) -> Optional[str]:
         """Get lesson link for a given course title and lesson number"""
         import json
@@ -264,4 +279,5 @@ class VectorStore:
             return None
         except Exception as e:
             print(f"Error getting lesson link: {e}")
+            return None
     
