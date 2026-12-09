@@ -79,7 +79,12 @@ async function sendMessage() {
             })
         });
 
-        if (!response.ok) throw new Error('Query failed');
+        if (!response.ok) {
+            // Show the server's error message when there is one
+            let detail = '';
+            try { detail = (await response.json()).detail; } catch (_) {}
+            throw new Error(detail || 'Query failed');
+        }
 
         const data = await response.json();
         

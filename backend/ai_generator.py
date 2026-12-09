@@ -123,16 +123,20 @@ Provide only the direct answer to what was asked.
         tool_results = []
         for content_block in initial_response.content:
             if content_block.type == "tool_use":
-                tool_result = tool_manager.execute_tool(
-                    content_block.name, 
-                    **content_block.input
-                )
-                
-                tool_results.append({
-                    "type": "tool_result",
-                    "tool_use_id": content_block.id,
-                    "content": tool_result
-                })
+                try:
+                    tool_results.append({
+                        "type": "tool_result",
+                        "tool_use_id": content_block.id,
+                        "content": tool_manager.execute_tool(content_block.name, **content_block.input)
+                    })
+                except Exception as e:
+                    # Let Claude answer despite the failure instead of failing the request
+                    tool_results.append({
+                        "type": "tool_result",
+                        "tool_use_id": content_block.id,
+                        "content": f"Tool error: {e}",
+                        "is_error": True
+                    })
         
         # Add tool results as single message
         if tool_results:

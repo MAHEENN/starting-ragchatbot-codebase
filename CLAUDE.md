@@ -19,7 +19,7 @@ cd backend && uv run uvicorn app:app --reload --port 8000   # equivalent manual 
 
 - Web UI: http://localhost:8000 — API docs: http://localhost:8000/docs
 - The server must be started from `backend/`: paths `../docs`, `../frontend` and `./chroma_db` are relative to that directory.
-- There is no test suite, linter, or formatter configured. `main.py` at the root is an unused placeholder.
+- Tests live in `backend/tests/` (pytest): run `uv run pytest` from the repo root, or `uv run pytest tests` from `backend/`. Add `-k "not live"` to skip the 2 tests that call the real Anthropic API (they auto-skip without an API key). There is no linter or formatter. `main.py` at the root is an unused placeholder.
 
 ## Architecture
 
