@@ -22,3 +22,8 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
+pythonpath = ["backend"]
+addopts = ["-ra", "--strict-markers", "--tb=short"]
+markers = [
+    "api: FastAPI endpoint tests (run only these with -m api)",
+]
