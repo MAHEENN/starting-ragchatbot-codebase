@@ -1,4 +1,5 @@
 """Request/response tests for the FastAPI endpoints, run against the test app in conftest.py."""
+
 import pytest
 
 from tests.conftest import SAMPLE_SOURCES, TEST_COURSE
@@ -8,14 +9,21 @@ pytestmark = pytest.mark.api
 
 # ---------- POST /api/query ----------
 
+
 class TestQuery:
     def test_returns_answer_sources_and_new_session(self, client, mock_rag_system):
         r = client.post("/api/query", json={"query": "What are embeddings?"})
 
         assert r.status_code == 200
-        assert r.json() == {"answer": "an answer", "sources": SAMPLE_SOURCES, "session_id": "session_1"}
+        assert r.json() == {
+            "answer": "an answer",
+            "sources": SAMPLE_SOURCES,
+            "session_id": "session_1",
+        }
         mock_rag_system.session_manager.create_session.assert_called_once()
-        mock_rag_system.query.assert_called_once_with("What are embeddings?", "session_1")
+        mock_rag_system.query.assert_called_once_with(
+            "What are embeddings?", "session_1"
+        )
 
     def test_reuses_given_session(self, client, mock_rag_system):
         r = client.post("/api/query", json={"query": "q", "session_id": "existing"})
@@ -29,21 +37,32 @@ class TestQuery:
 
         source = client.post("/api/query", json={"query": "q"}).json()["sources"][0]
 
-        assert source == {"label": "Some course", "url": None, "course_title": None,
-                          "lesson_number": None, "lesson_title": None}
+        assert source == {
+            "label": "Some course",
+            "url": None,
+            "course_title": None,
+            "lesson_number": None,
+            "lesson_title": None,
+        }
 
     def test_no_sources(self, client, mock_rag_system):
         mock_rag_system.query.return_value = ("4", [])
         assert client.post("/api/query", json={"query": "2+2?"}).json()["sources"] == []
 
-    @pytest.mark.parametrize("body", [{}, {"session_id": "s"}, {"query": None}, {"query": ["a"]}])
+    @pytest.mark.parametrize(
+        "body", [{}, {"session_id": "s"}, {"query": None}, {"query": ["a"]}]
+    )
     def test_invalid_body_is_422(self, client, mock_rag_system, body):
         r = client.post("/api/query", json=body)
         assert r.status_code == 422
         mock_rag_system.query.assert_not_called()
 
     def test_non_json_body_is_422(self, client):
-        r = client.post("/api/query", content="not json", headers={"Content-Type": "application/json"})
+        r = client.post(
+            "/api/query",
+            content="not json",
+            headers={"Content-Type": "application/json"},
+        )
         assert r.status_code == 422
 
     def test_rag_error_is_500_with_detail(self, client, mock_rag_system):
@@ -63,6 +82,7 @@ class TestQuery:
 
 # ---------- GET /api/courses ----------
 
+
 class TestCourses:
     def test_returns_course_stats(self, client, mock_rag_system):
         r = client.get("/api/courses")
@@ -71,8 +91,14 @@ class TestCourses:
         mock_rag_system.get_course_analytics.assert_called_once()
 
     def test_empty_catalog(self, client, mock_rag_system):
-        mock_rag_system.get_course_analytics.return_value = {"total_courses": 0, "course_titles": []}
-        assert client.get("/api/courses").json() == {"total_courses": 0, "course_titles": []}
+        mock_rag_system.get_course_analytics.return_value = {
+            "total_courses": 0,
+            "course_titles": [],
+        }
+        assert client.get("/api/courses").json() == {
+            "total_courses": 0,
+            "course_titles": [],
+        }
 
     def test_analytics_error_is_500(self, client, mock_rag_system):
         mock_rag_system.get_course_analytics.side_effect = RuntimeError("chroma down")
@@ -87,6 +113,7 @@ class TestCourses:
 
 # ---------- DELETE /api/session/{id} ----------
 
+
 class TestDeleteSession:
     @pytest.mark.parametrize("deleted", [True, False])
     def test_reports_whether_deleted(self, client, mock_rag_system, deleted):
@@ -94,10 +121,13 @@ class TestDeleteSession:
         r = client.delete("/api/session/session_1")
         assert r.status_code == 200
         assert r.json() == {"deleted": deleted}
-        mock_rag_system.session_manager.delete_session.assert_called_once_with("session_1")
+        mock_rag_system.session_manager.delete_session.assert_called_once_with(
+            "session_1"
+        )
 
 
 # ---------- GET / and CORS ----------
+
 
 class TestRootAndCors:
     def test_root_serves_html(self, client):
@@ -110,7 +140,12 @@ class TestRootAndCors:
         assert client.get("/api/nope").status_code == 404
 
     def test_cors_preflight_allows_any_origin(self, client):
-        r = client.options("/api/query", headers={"Origin": "http://example.com",
-                                                   "Access-Control-Request-Method": "POST"})
+        r = client.options(
+            "/api/query",
+            headers={
+                "Origin": "http://example.com",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
         assert r.status_code == 200
         assert r.headers["access-control-allow-origin"] in ("*", "http://example.com")

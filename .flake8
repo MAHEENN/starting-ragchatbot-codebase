@@ -1,0 +1,8 @@
+[flake8]
+max-line-length = 88
+# E203/W503/E701 conflict with black's formatting; E501 is left to black
+extend-ignore = E203, W503, E701, E501
+exclude = .git, .venv, __pycache__, backend/chroma_db, .trees
+# app.py filters a warning before its imports on purpose
+per-file-ignores =
+    backend/app.py: E402

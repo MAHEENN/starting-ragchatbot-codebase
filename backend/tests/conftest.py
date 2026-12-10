@@ -2,6 +2,7 @@
 
 Run from the repo root (uv run pytest) or from backend/ (uv run pytest tests).
 """
+
 import os
 import sys
 from pathlib import Path
@@ -14,11 +15,13 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from models import Course, Lesson, CourseChunk  # noqa: E402
+from models import Course, CourseChunk, Lesson  # noqa: E402
 from vector_store import SearchResults  # noqa: E402
 
 REAL_CHROMA_PATH = BACKEND_DIR / "chroma_db"
-HAS_API_KEY = bool(os.getenv("ANTHROPIC_API_KEY")) or (BACKEND_DIR.parent / ".env").exists()
+HAS_API_KEY = (
+    bool(os.getenv("ANTHROPIC_API_KEY")) or (BACKEND_DIR.parent / ".env").exists()
+)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -33,6 +36,7 @@ def run_from_backend_dir():
 
 
 # ---------- Fake Anthropic response objects ----------
+
 
 def text_block(text):
     return SimpleNamespace(type="text", text=text)
@@ -57,18 +61,38 @@ TEST_COURSE = Course(
     course_link="https://example.com/course",
     instructor="Test Instructor",
     lessons=[
-        Lesson(lesson_number=0, title="Introduction", lesson_link="https://example.com/lesson0"),
-        Lesson(lesson_number=1, title="Embeddings", lesson_link="https://example.com/lesson1"),
+        Lesson(
+            lesson_number=0,
+            title="Introduction",
+            lesson_link="https://example.com/lesson0",
+        ),
+        Lesson(
+            lesson_number=1,
+            title="Embeddings",
+            lesson_link="https://example.com/lesson1",
+        ),
     ],
 )
 
 TEST_CHUNKS = [
-    CourseChunk(content="Lesson 0 content: This course introduces vector search and why it matters.",
-                course_title=TEST_COURSE.title, lesson_number=0, chunk_index=0),
-    CourseChunk(content="Lesson 1 content: Embeddings map text to dense vectors so similar meanings are close together.",
-                course_title=TEST_COURSE.title, lesson_number=1, chunk_index=1),
-    CourseChunk(content="Lesson 1 content: Cosine similarity compares two embedding vectors.",
-                course_title=TEST_COURSE.title, lesson_number=1, chunk_index=2),
+    CourseChunk(
+        content="Lesson 0 content: This course introduces vector search and why it matters.",
+        course_title=TEST_COURSE.title,
+        lesson_number=0,
+        chunk_index=0,
+    ),
+    CourseChunk(
+        content="Lesson 1 content: Embeddings map text to dense vectors so similar meanings are close together.",
+        course_title=TEST_COURSE.title,
+        lesson_number=1,
+        chunk_index=1,
+    ),
+    CourseChunk(
+        content="Lesson 1 content: Cosine similarity compares two embedding vectors.",
+        course_title=TEST_COURSE.title,
+        lesson_number=1,
+        chunk_index=2,
+    ),
 ]
 
 
@@ -77,9 +101,14 @@ def mock_store():
     """A mocked VectorStore with one course's lesson lookups wired up."""
     store = MagicMock()
     store.get_course_link.return_value = TEST_COURSE.course_link
-    lessons = {l.lesson_number: {"lesson_number": l.lesson_number,
-                                 "lesson_title": l.title,
-                                 "lesson_link": l.lesson_link} for l in TEST_COURSE.lessons}
+    lessons = {
+        lesson.lesson_number: {
+            "lesson_number": lesson.lesson_number,
+            "lesson_title": lesson.title,
+            "lesson_link": lesson.lesson_link,
+        }
+        for lesson in TEST_COURSE.lessons
+    }
     store.get_lesson.side_effect = lambda title, num: lessons.get(num)
     return store
 
@@ -97,12 +126,18 @@ def sample_results():
 
 
 SAMPLE_SOURCES = [
-    {"label": f"{TEST_COURSE.title} - Lesson 1", "url": "https://example.com/lesson1",
-     "course_title": TEST_COURSE.title, "lesson_number": 1, "lesson_title": "Embeddings"},
+    {
+        "label": f"{TEST_COURSE.title} - Lesson 1",
+        "url": "https://example.com/lesson1",
+        "course_title": TEST_COURSE.title,
+        "lesson_number": 1,
+        "lesson_title": "Embeddings",
+    },
 ]
 
 
 # ---------- API test app ----------
+
 
 def create_test_app(rag_system):
     """The API endpoints of app.py, built on `rag_system` without app.py's side effects.
@@ -140,13 +175,21 @@ def create_test_app(rag_system):
         course_titles: List[str]
 
     app = FastAPI(title="Course Materials RAG System (test)")
-    app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True,
-                       allow_methods=["*"], allow_headers=["*"], expose_headers=["*"])
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+        expose_headers=["*"],
+    )
 
     @app.post("/api/query", response_model=QueryResponse)
     async def query_documents(request: QueryRequest):
         try:
-            session_id = request.session_id or rag_system.session_manager.create_session()
+            session_id = (
+                request.session_id or rag_system.session_manager.create_session()
+            )
             answer, sources = rag_system.query(request.query, session_id)
             return QueryResponse(answer=answer, sources=sources, session_id=session_id)
         except Exception as e:
@@ -156,8 +199,10 @@ def create_test_app(rag_system):
     async def get_course_stats():
         try:
             analytics = rag_system.get_course_analytics()
-            return CourseStats(total_courses=analytics["total_courses"],
-                               course_titles=analytics["course_titles"])
+            return CourseStats(
+                total_courses=analytics["total_courses"],
+                course_titles=analytics["course_titles"],
+            )
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
 
@@ -180,7 +225,10 @@ def mock_rag_system():
     rag.session_manager.create_session.return_value = "session_1"
     rag.session_manager.delete_session.return_value = True
     rag.query.return_value = ("an answer", SAMPLE_SOURCES)
-    rag.get_course_analytics.return_value = {"total_courses": 1, "course_titles": [TEST_COURSE.title]}
+    rag.get_course_analytics.return_value = {
+        "total_courses": 1,
+        "course_titles": [TEST_COURSE.title],
+    }
     return rag
 
 
@@ -188,6 +236,7 @@ def mock_rag_system():
 def client(mock_rag_system):
     """A TestClient for the test app, backed by mock_rag_system."""
     from fastapi.testclient import TestClient
+
     with TestClient(create_test_app(mock_rag_system)) as c:
         yield c
 
@@ -195,8 +244,8 @@ def client(mock_rag_system):
 @pytest.fixture(scope="session")
 def temp_vector_store(tmp_path_factory):
     """A real VectorStore in a temp dir, loaded with the test course."""
-    from vector_store import VectorStore
     from config import config
+    from vector_store import VectorStore
 
     path = tmp_path_factory.mktemp("chroma")
     store = VectorStore(str(path), config.EMBEDDING_MODEL, max_results=5)
