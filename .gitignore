@@ -29,3 +29,8 @@ uploads/
 # OS
 .DS_Store
 Thumbs.db
+# Playwright MCP session output
+.playwright-mcp/
+
+# Git worktrees
+.trees/

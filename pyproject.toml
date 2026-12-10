@@ -16,9 +16,28 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "black>=26.12.0",
+    "flake8>=7.5.0",
     "httpx>=0.28.1",
+    "isort>=9.0.2",
     "pytest>=9.2.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
+pythonpath = ["backend"]
+addopts = ["-ra", "--strict-markers", "--tb=short"]
+markers = [
+    "api: FastAPI endpoint tests (run only these with -m api)",
+]
+
+[tool.black]
+line-length = 88
+target-version = ["py313"]
+extend-exclude = 'chroma_db|\.trees'
+
+[tool.isort]
+profile = "black"
+line_length = 88
+src_paths = ["backend"]
+skip_glob = ["**/chroma_db/**", ".trees/**"]
