@@ -17,9 +17,17 @@ cp .env.example .env                      # then set ANTHROPIC_API_KEY
 cd backend && uv run uvicorn app:app --reload --port 8000   # equivalent manual start
 ```
 
+Code quality (black, isort, flake8; config in `pyproject.toml` and `.flake8`, line length 88). Run these before committing:
+
+```bash
+./scripts/format.sh                       # sort imports + format in place
+./scripts/lint.sh                         # check only: isort, black, flake8 (fails on problems)
+./scripts/check.sh -k "not live"          # lint + pytest (args go to pytest)
+```
+
 - Web UI: http://localhost:8000 — API docs: http://localhost:8000/docs
 - The server must be started from `backend/`: paths `../docs`, `../frontend` and `./chroma_db` are relative to that directory.
-- Tests live in `backend/tests/` (pytest): run `uv run pytest` from the repo root, or `uv run pytest tests` from `backend/`. Add `-k "not live"` to skip the 2 tests that call the real Anthropic API (they auto-skip without an API key). There is no linter or formatter. `main.py` at the root is an unused placeholder.
+- Tests live in `backend/tests/` (pytest): run `uv run pytest` from the repo root, or `uv run pytest tests` from `backend/`. Add `-k "not live"` to skip the 2 tests that call the real Anthropic API (they auto-skip without an API key). `main.py` at the root is an unused placeholder.
 
 ## Architecture
 

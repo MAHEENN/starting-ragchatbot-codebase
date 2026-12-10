@@ -2,6 +2,7 @@
 
 Run from the repo root (uv run pytest) or from backend/ (uv run pytest tests).
 """
+
 import os
 import sys
 from pathlib import Path
@@ -14,11 +15,13 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from models import Course, Lesson, CourseChunk  # noqa: E402
+from models import Course, CourseChunk, Lesson  # noqa: E402
 from vector_store import SearchResults  # noqa: E402
 
 REAL_CHROMA_PATH = BACKEND_DIR / "chroma_db"
-HAS_API_KEY = bool(os.getenv("ANTHROPIC_API_KEY")) or (BACKEND_DIR.parent / ".env").exists()
+HAS_API_KEY = (
+    bool(os.getenv("ANTHROPIC_API_KEY")) or (BACKEND_DIR.parent / ".env").exists()
+)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -33,6 +36,7 @@ def run_from_backend_dir():
 
 
 # ---------- Fake Anthropic response objects ----------
+
 
 def text_block(text):
     return SimpleNamespace(type="text", text=text)
@@ -57,18 +61,38 @@ TEST_COURSE = Course(
     course_link="https://example.com/course",
     instructor="Test Instructor",
     lessons=[
-        Lesson(lesson_number=0, title="Introduction", lesson_link="https://example.com/lesson0"),
-        Lesson(lesson_number=1, title="Embeddings", lesson_link="https://example.com/lesson1"),
+        Lesson(
+            lesson_number=0,
+            title="Introduction",
+            lesson_link="https://example.com/lesson0",
+        ),
+        Lesson(
+            lesson_number=1,
+            title="Embeddings",
+            lesson_link="https://example.com/lesson1",
+        ),
     ],
 )
 
 TEST_CHUNKS = [
-    CourseChunk(content="Lesson 0 content: This course introduces vector search and why it matters.",
-                course_title=TEST_COURSE.title, lesson_number=0, chunk_index=0),
-    CourseChunk(content="Lesson 1 content: Embeddings map text to dense vectors so similar meanings are close together.",
-                course_title=TEST_COURSE.title, lesson_number=1, chunk_index=1),
-    CourseChunk(content="Lesson 1 content: Cosine similarity compares two embedding vectors.",
-                course_title=TEST_COURSE.title, lesson_number=1, chunk_index=2),
+    CourseChunk(
+        content="Lesson 0 content: This course introduces vector search and why it matters.",
+        course_title=TEST_COURSE.title,
+        lesson_number=0,
+        chunk_index=0,
+    ),
+    CourseChunk(
+        content="Lesson 1 content: Embeddings map text to dense vectors so similar meanings are close together.",
+        course_title=TEST_COURSE.title,
+        lesson_number=1,
+        chunk_index=1,
+    ),
+    CourseChunk(
+        content="Lesson 1 content: Cosine similarity compares two embedding vectors.",
+        course_title=TEST_COURSE.title,
+        lesson_number=1,
+        chunk_index=2,
+    ),
 ]
 
 
@@ -77,9 +101,14 @@ def mock_store():
     """A mocked VectorStore with one course's lesson lookups wired up."""
     store = MagicMock()
     store.get_course_link.return_value = TEST_COURSE.course_link
-    lessons = {l.lesson_number: {"lesson_number": l.lesson_number,
-                                 "lesson_title": l.title,
-                                 "lesson_link": l.lesson_link} for l in TEST_COURSE.lessons}
+    lessons = {
+        lesson.lesson_number: {
+            "lesson_number": lesson.lesson_number,
+            "lesson_title": lesson.title,
+            "lesson_link": lesson.lesson_link,
+        }
+        for lesson in TEST_COURSE.lessons
+    }
     store.get_lesson.side_effect = lambda title, num: lessons.get(num)
     return store
 
@@ -99,8 +128,8 @@ def sample_results():
 @pytest.fixture(scope="session")
 def temp_vector_store(tmp_path_factory):
     """A real VectorStore in a temp dir, loaded with the test course."""
-    from vector_store import VectorStore
     from config import config
+    from vector_store import VectorStore
 
     path = tmp_path_factory.mktemp("chroma")
     store = VectorStore(str(path), config.EMBEDDING_MODEL, max_results=5)
