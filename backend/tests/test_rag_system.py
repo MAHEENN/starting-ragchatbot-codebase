@@ -73,33 +73,7 @@ def test_malformed_tool_call_does_not_fail_query(rag):
     assert answer == "Could not search."
 
 
-# ---------- API layer ----------
-
-@pytest.fixture
-def api_client():
-    from fastapi.testclient import TestClient
-    import app as app_module
-    with patch.object(app_module, "rag_system") as fake_rag:
-        fake_rag.session_manager.create_session.return_value = "session_1"
-        yield TestClient(app_module.app), fake_rag
-
-
-def test_api_query_returns_answer_and_sources(api_client):
-    client, fake_rag = api_client
-    fake_rag.query.return_value = ("an answer", [{"label": "C - Lesson 1", "url": "https://x", "course_title": "C",
-                                                  "lesson_number": 1, "lesson_title": "T"}])
-    r = client.post("/api/query", json={"query": "q"})
-    assert r.status_code == 200
-    assert r.json()["answer"] == "an answer"
-    assert r.json()["sources"][0]["lesson_number"] == 1
-
-
-def test_api_query_error_returns_500_with_detail(api_client):
-    client, fake_rag = api_client
-    fake_rag.query.side_effect = RuntimeError("boom")
-    r = client.post("/api/query", json={"query": "q"})
-    assert r.status_code == 500
-    assert r.json()["detail"] == "boom"
+# API endpoint tests are in test_api.py.
 
 
 # ---------- Live end-to-end ----------
